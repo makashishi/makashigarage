@@ -792,6 +792,7 @@ a:focus-visible, button:focus-visible, input:focus-visible, textarea:focus-visib
 .contact-row h4{ font-size:13px; text-transform:uppercase; letter-spacing:.1em; color:var(--text-dimmer); font-family:var(--font-mono); font-weight:500; margin-bottom:6px; }
 .contact-row a, .contact-row p{ color:var(--text); font-size:15.5px; }
 .contact-row a:hover{ color:var(--accent-cold); }
+.holiday-notice{ margin-top:10px; padding-top:10px; border-top:1px solid var(--line); color:var(--accent-warm) !important; }
 
 /* =========================================================
    INQUIRY FORM
