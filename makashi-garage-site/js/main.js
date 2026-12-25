@@ -5,6 +5,97 @@
   var yearEl = document.getElementById("year");
   if (yearEl) yearEl.textContent = new Date().getFullYear();
 
+  /* ============================================================
+     Коледно празнично работно време
+     - Затворено е от 24 декември до първия работен ден на януари.
+     - Датите се пресмятат автоматично за всяка година.
+     - За работен ден се счита ден от графика: понеделник–събота,
+       с изключение на неделя и 1 януари.
+     ============================================================ */
+  function getSofiaDateParts() {
+    var parts = new Intl.DateTimeFormat("en-CA", {
+      timeZone: "Europe/Sofia",
+      year: "numeric",
+      month: "2-digit",
+      day: "2-digit"
+    }).formatToParts(new Date());
+    var result = {};
+    parts.forEach(function (part) {
+      if (part.type !== "literal") result[part.type] = Number(part.value);
+    });
+    return result;
+  }
+
+  function dateAt(year, month, day) {
+    return new Date(Date.UTC(year, month - 1, day));
+  }
+
+  function toIsoDate(date) {
+    return date.toISOString().slice(0, 10);
+  }
+
+  function addDays(date, days) {
+    return new Date(date.getTime() + days * 86400000);
+  }
+
+  function formatBgDate(date) {
+    return new Intl.DateTimeFormat("bg-BG", {
+      timeZone: "UTC",
+      day: "numeric",
+      month: "long",
+      year: "numeric"
+    }).format(date);
+  }
+
+  function getFirstWorkingDayInJanuary(year) {
+    for (var day = 1; day <= 31; day++) {
+      var date = dateAt(year, 1, day);
+      var dayOfWeek = date.getUTCDay();
+      if (day === 1 || dayOfWeek === 0) continue;
+      return date;
+    }
+    return dateAt(year, 1, 31);
+  }
+
+  var holidayNotice = document.getElementById("holidayHoursNotice");
+  if (holidayNotice) {
+    var todayParts = getSofiaDateParts();
+    var today = dateAt(todayParts.year, todayParts.month, todayParts.day);
+    var closureStartYear = todayParts.month === 1 ? todayParts.year - 1 : todayParts.year;
+    var reopenYear = closureStartYear + 1;
+    var closureStart = dateAt(closureStartYear, 12, 24);
+    var reopenDate = getFirstWorkingDayInJanuary(reopenYear);
+    var closureEnd = addDays(reopenDate, -1);
+    var isDuringClosure = today.getTime() >= closureStart.getTime() && today.getTime() < reopenDate.getTime();
+    var status = isDuringClosure
+      ? " В момента сервизът е затворен за коледния празничен период."
+      : "";
+
+    holidayNotice.innerHTML =
+      "<strong>Коледно празнично време:</strong> затворено от 24 декември до " +
+      formatBgDate(closureEnd) +
+      " включително. Отваряне на " + formatBgDate(reopenDate) + status;
+
+    var businessSchema = document.getElementById("businessSchema");
+    if (businessSchema) {
+      try {
+        var schema = JSON.parse(businessSchema.textContent);
+        schema.specialOpeningHoursSpecification = [
+          {
+            "@type": "OpeningHoursSpecification",
+            "validFrom": toIsoDate(closureStart),
+            "validThrough": toIsoDate(closureEnd),
+            "opens": "00:00",
+            "closes": "00:00"
+          }
+        ];
+        businessSchema.textContent = JSON.stringify(schema);
+      } catch (error) {
+        /* Keep the existing schema if it cannot be updated safely. */
+      }
+    }
+  }
+
   /* Nav goes solid after scrolling past hero */
   var nav = document.getElementById("siteNav");
   function onScrollNav() {
