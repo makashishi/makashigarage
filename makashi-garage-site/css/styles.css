@@ -254,6 +254,25 @@ a:focus-visible, button:focus-visible, input:focus-visible, textarea:focus-visib
   padding-bottom:88px;
   max-width:760px;
 }
+.holiday-banner{
+  margin-bottom:22px;
+  padding:16px 20px;
+  border:1px solid rgba(255,178,74,.45);
+  border-left:3px solid var(--accent-warm);
+  background:rgba(19,21,25,.88);
+  backdrop-filter:blur(8px);
+}
+.holiday-banner[hidden]{ display:none; }
+.holiday-banner-label{
+  display:block;
+  margin-bottom:4px;
+  color:var(--accent-warm);
+  font-family:var(--font-mono);
+  font-size:11px;
+  letter-spacing:.1em;
+  text-transform:uppercase;
+}
+.holiday-banner p{ font-size:14px; color:var(--text); }
 .hero h1{
   font-size:clamp(40px, 6.4vw, 78px);
   line-height:.98;
