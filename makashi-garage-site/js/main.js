@@ -114,7 +114,7 @@
     var holidayBannerText = document.getElementById("holidayBannerText");
     if (holidayBanner && holidayBannerText && isDuringClosure) {
       holidayBannerText.textContent =
-        "Затворени сме от 24 декември до " + formatBgDate(closureEnd) +
+        "Няма да работим от 24 декември до " + formatBgDate(closureEnd) +
         " включително. Отваряме отново на " + formatBgDate(reopenDate);
       holidayBanner.hidden = false;
     }
