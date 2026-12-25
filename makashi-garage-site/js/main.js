@@ -9,8 +9,8 @@
      Коледно празнично работно време
      - Затворено е от 24 декември до първия работен ден на януари.
      - Датите се пресмятат автоматично за всяка година.
-     - За работен ден се счита ден от графика: понеделник–събота,
-       с изключение на неделя и 1 януари.
+     - Отчитат се официалните празници 24–26 декември и 1 януари,
+       компенсаторните почивни дни и уикендите.
      ============================================================ */
   function getSofiaDateParts() {
     var parts = new Intl.DateTimeFormat("en-CA", {
@@ -47,52 +47,91 @@
     }).format(date);
   }
 
+  function getChristmasNonWorkingDates(year) {
+    var holidays = [
+      dateAt(year, 12, 24),
+      dateAt(year, 12, 25),
+      dateAt(year, 12, 26),
+      dateAt(year + 1, 1, 1)
+    ];
+    var nonWorkingDates = {};
+
+    holidays.forEach(function (holiday) {
+      nonWorkingDates[toIsoDate(holiday)] = true;
+    });
+
+    holidays.forEach(function (holiday) {
+      var dayOfWeek = holiday.getUTCDay();
+      if (dayOfWeek !== 0 && dayOfWeek !== 6) return;
+
+      var substituteDays = 0;
+      var candidate = addDays(holiday, 1);
+      while (substituteDays < 2) {
+        var candidateDay = candidate.getUTCDay();
+        var candidateKey = toIsoDate(candidate);
+        if (candidateDay !== 0 && candidateDay !== 6 && !nonWorkingDates[candidateKey]) {
+          nonWorkingDates[candidateKey] = true;
+          substituteDays++;
+        }
+        candidate = addDays(candidate, 1);
+      }
+    });
+
+    return nonWorkingDates;
+  }
+
   function getFirstWorkingDayInJanuary(year) {
-    for (var day = 1; day <= 31; day++) {
+    var nonWorkingDates = getChristmasNonWorkingDates(year - 1);
+    for (var day = 1; day <= 14; day++) {
       var date = dateAt(year, 1, day);
       var dayOfWeek = date.getUTCDay();
-      if (day === 1 || dayOfWeek === 0) continue;
+      if (dayOfWeek === 0 || dayOfWeek === 6 || nonWorkingDates[toIsoDate(date)]) continue;
       return date;
     }
-    return dateAt(year, 1, 31);
+    throw new Error("Не може да се определи първият работен ден през януари.");
   }
 
   var holidayNotice = document.getElementById("holidayHoursNotice");
   if (holidayNotice) {
     var todayParts = getSofiaDateParts();
     var today = dateAt(todayParts.year, todayParts.month, todayParts.day);
-    var closureStartYear = todayParts.month === 1 ? todayParts.year - 1 : todayParts.year;
+    var currentYearReopen = getFirstWorkingDayInJanuary(todayParts.year);
+    var isBeforeCurrentReopen = todayParts.month === 1 && today.getTime() < currentYearReopen.getTime();
+    var closureStartYear = isBeforeCurrentReopen ? todayParts.year - 1 : todayParts.year;
     var reopenYear = closureStartYear + 1;
     var closureStart = dateAt(closureStartYear, 12, 24);
     var reopenDate = getFirstWorkingDayInJanuary(reopenYear);
     var closureEnd = addDays(reopenDate, -1);
     var isDuringClosure = today.getTime() >= closureStart.getTime() && today.getTime() < reopenDate.getTime();
-    var status = isDuringClosure
-      ? " В момента сервизът е затворен за коледния празничен период."
-      : "";
 
     holidayNotice.innerHTML =
       "<strong>Коледно празнично време:</strong> затворено от 24 декември до " +
       formatBgDate(closureEnd) +
-      " включително. Отваряне на " + formatBgDate(reopenDate) + status;
+      " включително. Отваряне на " + formatBgDate(reopenDate) +
+      (isDuringClosure ? " В момента сервизът е затворен за коледния празничен период." : "");
+
+    var holidayBanner = document.getElementById("holidayBanner");
+    var holidayBannerText = document.getElementById("holidayBannerText");
+    if (holidayBanner && holidayBannerText && isDuringClosure) {
+      holidayBannerText.textContent =
+        "Затворени сме от 24 декември до " + formatBgDate(closureEnd) +
+        " включително. Отваряме отново на " + formatBgDate(reopenDate);
+      holidayBanner.hidden = false;
+    }
 
     var businessSchema = document.getElementById("businessSchema");
     if (businessSchema) {
-      try {
-        var schema = JSON.parse(businessSchema.textContent);
-        schema.specialOpeningHoursSpecification = [
-          {
-            "@type": "OpeningHoursSpecification",
-            "validFrom": toIsoDate(closureStart),
-            "validThrough": toIsoDate(closureEnd),
-            "opens": "00:00",
-            "closes": "00:00"
-          }
-        ];
-        businessSchema.textContent = JSON.stringify(schema);
-      } catch (error) {
-        /* Keep the existing schema if it cannot be updated safely. */
-      }
+      var schema = JSON.parse(businessSchema.textContent);
+      schema.specialOpeningHoursSpecification = [
+        {
+          "@type": "OpeningHoursSpecification",
+          "validFrom": toIsoDate(closureStart),
+          "validThrough": toIsoDate(closureEnd),
+          "opens": "00:00",
+          "closes": "00:00"
+        }
+      ];
+      businessSchema.textContent = JSON.stringify(schema);
     }
   }
 
